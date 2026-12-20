@@ -7,6 +7,7 @@ Walks each event folder under a year dir, ffprobes every video/audio file
 
 Never modifies source folders.
 """
+
 from __future__ import annotations
 
 import csv
@@ -27,9 +28,11 @@ FULL_RE = re.compile(r"\bfull\b", re.I)
 def _probe(path: Path, ffprobe: str) -> dict:
     try:
         out = subprocess.run(
-            [ffprobe, "-v", "error", "-print_format", "json", "-show_format",
-             "-show_streams", str(path)],
-            capture_output=True, text=True, timeout=120)
+            [ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
         data = json.loads(out.stdout or "{}")
     except Exception:
         return {"duration": 0.0, "error": True}
@@ -91,16 +94,11 @@ def run_inventory(year_dir: Path, output_dir: Path | None = None) -> list[dict]:
         vid_min = sum(i["duration"] for _, i in vids) / 60
         aud_min = sum(i["duration"] for _, i in auds) / 60
         cams = sorted({_camera(f.name) for f, _ in vids})
-        mixer_audio = any(
-            p.parent != ev and p.parent.name.lower().startswith("audio") for p, _ in auds
-        ) or bool(auds)
+        mixer_audio = any(p.parent != ev and p.parent.name.lower().startswith("audio") for p, _ in auds) or bool(auds)
         longest = max((i["duration"] for _, i in vids), default=0) / 60
-        has_full = any(FULL_RE.search(f.name) or f.parent.name.lower().startswith("full")
-                       for f, _ in vids + auds)
+        has_full = any(FULL_RE.search(f.name) or f.parent.name.lower().startswith("full") for f, _ in vids + auds)
         no_video = not vids
-        upgrade = bool(
-            (len([c for c in cams if c != "unknown"]) > 1) or (mixer_audio and vids)
-        )
+        upgrade = bool((len([c for c in cams if c != "unknown"]) > 1) or (mixer_audio and vids))
         row = {
             "event": ev.name,
             "videos": len(vids),

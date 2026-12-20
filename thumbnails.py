@@ -136,7 +136,9 @@ def plan_event(workspace: Path) -> list[dict]:
     uniq = list(dict.fromkeys(labels))
     if len(uniq) >= 2:
         override = workspace / "event_title.txt"  # Matt's answer, when the folder name isn't clean
-        title = (override.read_text(encoding="utf-8").strip() if override.exists() else None) or             derive_event_title(scan.get("folder_name", ""), uniq)
+        title = (override.read_text(encoding="utf-8").strip() if override.exists() else None) or derive_event_title(
+            scan.get("folder_name", ""), uniq
+        )
         issues = [] if title else ["event name could not be derived from the folder name"]
         if not date:
             issues.append("event date missing")
@@ -184,9 +186,30 @@ def make_proxy(src: Path, window: list, work: Path) -> Path:
     start, end = float(window[0]), float(window[1])
     out = work / f"proxy_{abs(hash((str(src), start, end)))}.mp4"
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-ss", str(start), "-to", str(end), "-i", str(src),
-         "-vf", "scale=-2:720", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", str(out)],
-        check=True, stdin=subprocess.DEVNULL,
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-ss",
+            str(start),
+            "-to",
+            str(end),
+            "-i",
+            str(src),
+            "-vf",
+            "scale=-2:720",
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "26",
+            str(out),
+        ],
+        check=True,
+        stdin=subprocess.DEVNULL,
     )
     return out
 
@@ -200,8 +223,18 @@ def render_row(row: dict, repo: Path, out_dir: Path, work: Path, top: int | None
         at = at - start if at is not None and at >= start else None
     name = slug(f"{row['date']} - {row['title']}") + ".jpg"
     out = out_dir / name
-    cmd = ["node", str(repo / "tools/youtube/brand/render-thumbnails.ts"), "--video", str(src),
-           "--template", row["template"], "--title", row["title"], "--out", str(out)]
+    cmd = [
+        "node",
+        str(repo / "tools/youtube/brand/render-thumbnails.ts"),
+        "--video",
+        str(src),
+        "--template",
+        row["template"],
+        "--title",
+        row["title"],
+        "--out",
+        str(out),
+    ]
     if row["date"]:
         cmd += ["--date", row["date"]]
     if row["bands"]:
@@ -275,8 +308,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"FAILED {r['id']}: {e}", file=sys.stderr)
                 continue
             prev = data["items"].get(r["id"], {})
-            data["items"][r["id"]] = {**r, "thumbnail": str(jpg), "quality": prev.get("quality", "unreviewed"),
-                                      "approved": False, "youtube_video_id": prev.get("youtube_video_id")}
+            data["items"][r["id"]] = {
+                **r,
+                "thumbnail": str(jpg),
+                "quality": prev.get("quality", "unreviewed"),
+                "approved": False,
+                "youtube_video_id": prev.get("youtube_video_id"),
+            }
             save_manifest(manifest_path, data)
     finally:
         shutil.rmtree(work, ignore_errors=True)

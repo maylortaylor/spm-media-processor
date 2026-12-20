@@ -166,6 +166,7 @@ def dedupe_event(folder: Path, output_dir: Path | None, config: dict) -> int:
         if data.get("skip") and not str(data["skip"]).startswith("duplicate of"):
             continue  # skipped by hand for another reason
         files.append((sf, data))
+
     def labels(data: dict) -> frozenset:
         return frozenset(re.sub(r"[^a-z0-9]", "", (s.get("label") or "").lower()) for s in data.get("segments", []))
 
@@ -277,7 +278,9 @@ def plan_event(folder: Path, output_dir: Path | None = None, config: dict | None
                     stem += f" - Part {part_no[lk]}"
                 out_dir = publish_dir / "YouTube"
             else:
-                problem = None if not is_placeholder_label(label) else f"needs_label: Short has no band name ('{label}')"
+                problem = (
+                    None if not is_placeholder_label(label) else f"needs_label: Short has no band name ('{label}')"
+                )
                 short_no[lk] = short_no.get(lk, 0) + 1
                 stem = f"{event_date} - {_sanitize(label)} - Short {short_no[lk]}"
                 out_dir = publish_dir / "Shorts"
@@ -595,7 +598,9 @@ def render_overlay(
         _light_text(img, (1870 * s, 64 * s), f"{top_label} at", int(64 * s), 1000 * s, "ra", 0.72, config)
         _light_text(img, (1870 * s, 140 * s), venue, int(64 * s), 1000 * s, "ra", 0.72, config)
     if bumper:  # logo sits mid-screen, so: name under it, URL at the very bottom
-        _light_text(img, (960 * s, 860 * s if date_text else 880 * s), label, int(100 * s), 1500 * s, "mm", 0.88, config)
+        _light_text(
+            img, (960 * s, 860 * s if date_text else 880 * s), label, int(100 * s), 1500 * s, "mm", 0.88, config
+        )
         if date_text:
             _light_text(img, (960 * s, 950 * s), date_text, int(58 * s), 1500 * s, "mm", 0.8, config)
         _light_text(img, (960 * s, 1032 * s), url, int(54 * s), 1500 * s, "mm", 0.72, config)
@@ -869,7 +874,9 @@ def _render_video_bumper(row: dict, config: dict, info: dict, W: int, H: int, fp
     cards = publish_dir / "_assets" / "cards"
     top, bottom = title_lines(row)
     date_text = _pretty_date(row["event_date"]) if card_intro and config.get("publish_intro_show_date", True) else None
-    tag = _sanitize(f"{row['event_date']} {row['label']} {row.get('title_mode', 'band')} {W}x{H} d{int(bool(date_text))}")
+    tag = _sanitize(
+        f"{row['event_date']} {row['label']} {row.get('title_mode', 'band')} {W}x{H} d{int(bool(date_text))}"
+    )
     text_png = render_overlay(
         bottom, W, H, False, cards / f"{tag} text.png", config, top_label=top, bumper=True, date_text=date_text
     )
@@ -878,7 +885,9 @@ def _render_video_bumper(row: dict, config: dict, info: dict, W: int, H: int, fp
     fit = f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=black"
     base = f"{fit},setsar=1,fps={fps},format=yuv420p"
     venc = _encoder_args(pick_encoder(config), 45 if H >= 2160 else (16 if fps > 31 else 12))
-    blur = f"boxblur={max(2, int(float(config.get('publish_bumper_blur', 12)) * s))}:3,eq=brightness=-0.04:saturation=1.15"
+    blur = (
+        f"boxblur={max(2, int(float(config.get('publish_bumper_blur', 12)) * s))}:3,eq=brightness=-0.04:saturation=1.15"
+    )
 
     def bumper_clip(source: Path, start: float, length: float, kind: str, out: Path) -> None:
         if kind == "intro" and card_intro:
@@ -1001,7 +1010,7 @@ def _render_short_overlay(row: dict, config: dict, info: dict) -> None:
             f"[s1]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:2,eq=brightness=-0.1[bg]",
             f"[s2]scale={W}:{H}:force_original_aspect_ratio=decrease[fg]",
             "[bg][fg]overlay=(W-w)/2:(H-h)/2[base]",
-            f"[1:v]format=rgba,fade=t=in:st=0:d=1:alpha=1[ov]",
+            "[1:v]format=rgba,fade=t=in:st=0:d=1:alpha=1[ov]",
             f"[base][ov]overlay=0:0:shortest=1,setsar=1,fps={fps},format=yuv420p,"
             f"fade=t=in:st=0:d=0.5,fade=t=out:st={max(dur - 0.8, 0)}:d=0.8[v]",
             f"{audio_in}{aformat},afade=t=in:st=0:d=0.3,afade=t=out:st={max(dur - 0.8, 0)}:d=0.8[a]",
@@ -1253,7 +1262,9 @@ def run_status(year_dir: Path, output_dir: Path | None = None) -> list[dict]:
     publish_dir = get_publish_dir(next(iter(_event_folders(year_dir)), year_dir), config)
     csv_path = publish_dir / f"_status_{year_dir.name}.csv"
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["event", "state", "kind", "label", "minutes", "source", "reason", "output"])
+        writer = csv.DictWriter(
+            f, fieldnames=["event", "state", "kind", "label", "minutes", "source", "reason", "output"]
+        )
         writer.writeheader()
         writer.writerows(report)
     print(f"\nWrote {csv_path}")
@@ -1319,9 +1330,9 @@ BANDS_FILE = "bands.txt"
 def read_bands_file(folder: Path) -> dict:
     """Parse an optional bands.txt in the event folder.
 
-        event: Final Friday      → event name
-        21-36-29 = Chriss        → any video whose filename contains '21-36-29' is Chriss
-        Chriss                   → a listed band (if it's the only one, it names every unnamed set)
+    event: Final Friday      → event name
+    21-36-29 = Chriss        → any video whose filename contains '21-36-29' is Chriss
+    Chriss                   → a listed band (if it's the only one, it names every unnamed set)
     """
     info = {"event": None, "mappings": [], "listed": []}
     path = folder / BANDS_FILE

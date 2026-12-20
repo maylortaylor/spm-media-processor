@@ -64,7 +64,15 @@ def test_run_events_records_failures_and_honours_stop_file(tmp_path, monkeypatch
 
     monkeypatch.setattr(classify, "scan_folder", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr(analyze, "run_analyze", lambda *a, **k: None)
-    rows = [{"folder": str(tmp_path / "x"), "name": "x", "workspace": str(tmp_path / "ws"), "action": "scan+analyze", "gb": 1}]
+    rows = [
+        {
+            "folder": str(tmp_path / "x"),
+            "name": "x",
+            "workspace": str(tmp_path / "ws"),
+            "action": "scan+analyze",
+            "gb": 1,
+        }
+    ]
     report = pipeline.run_events(rows, tmp_path, tmp_path / "pipeline.stop")
     assert report["failed"] == 1 and "boom" in report["results"][0]["error"]
     (tmp_path / "pipeline.stop").write_text("")

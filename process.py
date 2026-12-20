@@ -154,7 +154,9 @@ def main() -> None:
     status_p.add_argument("year_folder", type=Path)
     _add_output_dir(status_p)
 
-    inv_p = sub.add_parser("inventory", help="ffprobe inventory per event (durations, cameras, photos, upgrade candidates)")
+    inv_p = sub.add_parser(
+        "inventory", help="ffprobe inventory per event (durations, cameras, photos, upgrade candidates)"
+    )
     inv_p.add_argument("year_folder", type=Path)
     _add_output_dir(inv_p)
 
