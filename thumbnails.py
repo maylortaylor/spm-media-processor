@@ -248,6 +248,15 @@ def render_row(row: dict, repo: Path, out_dir: Path, work: Path, top: int | None
     return out
 
 
+def outputs_exist(row: dict, out_dir: Path, top: int | None) -> bool:
+    """True when render_row's output is already there: the base jpg, or with --top N all N options plus the sheet."""
+    base = out_dir / (slug(f"{row['date']} - {row['title']}") + ".jpg")
+    if not top:
+        return base.is_file()
+    names = [f"{base.stem}-{i}.jpg" for i in range(1, top + 1)] + [f"{base.stem}-sheet.jpg"]
+    return all((out_dir / n).is_file() for n in names)
+
+
 def load_manifest(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"items": {}}
 
@@ -272,6 +281,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--top", type=int, help="render N options plus a contact sheet instead of one")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--id", help="comma-separated row ids to approve")
+    ap.add_argument(
+        "--only", action="append", help="row id to plan/render, exact match unlike --event (repeat for several)"
+    )
+    ap.add_argument("--skip-existing", action="store_true", help="skip rows whose output file(s) already exist")
     args = ap.parse_args(argv)
     manifest_path = args.manifest or args.out / MANIFEST
 
@@ -284,6 +297,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     rows = [r for ws in event_workspaces(args.root, args.event) for r in plan_event(ws)]
+    if args.only:
+        wanted = set(args.only)
+        rows = [r for r in rows if r["id"] in wanted]
     ready = [r for r in rows if not r["issues"]]
     for r in rows:
         flag = "OK  " if not r["issues"] else "ASK "
@@ -302,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     work = Path(tempfile.mkdtemp(prefix="spm-thumbs-"))
     try:
         for r in ready:
+            if args.skip_existing and outputs_exist(r, args.out, args.top):
+                print(f"SKIP (already rendered) {r['id']}")
+                continue
             try:
                 jpg = render_row(r, args.repo, args.out, work, args.top)
             except subprocess.CalledProcessError as e:

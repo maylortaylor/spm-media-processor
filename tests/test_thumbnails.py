@@ -1,6 +1,6 @@
 import json
 
-from thumbnails import derive_event_title, is_placeholder, plan_event, short_date
+from thumbnails import derive_event_title, is_placeholder, outputs_exist, plan_event, short_date, slug
 
 
 def test_short_date():
@@ -51,3 +51,15 @@ def test_plan_event(tmp_path):
     assert good["issues"] == [] and good["date"] == "02.20" and good["window"] == [60, 900]
     bad = next(r for r in rows if r["title"] is None and r["kind"] == "set")
     assert "band name unknown (placeholder label)" in bad["issues"]
+
+
+def test_outputs_exist_checks_base_or_all_top_files(tmp_path):
+    row = {"date": "02.28", "title": "Katara"}
+    base = slug("02.28 - Katara")
+    assert not outputs_exist(row, tmp_path, None)
+    (tmp_path / f"{base}.jpg").write_bytes(b"x")
+    assert outputs_exist(row, tmp_path, None)
+    assert not outputs_exist(row, tmp_path, 3)  # needs -1..-3 and the sheet
+    for n in ("-1", "-2", "-3", "-sheet"):
+        (tmp_path / f"{base}{n}.jpg").write_bytes(b"x")
+    assert outputs_exist(row, tmp_path, 3)
